@@ -1,0 +1,1798 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Andrómeda Tattoo Studio Corp - Sistema Avanzado</title>
+
+<!-- Librerías existentes conservadas -->
+<script src="auth.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+<!-- Tipografías -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Turret+Road:wght@400;700&display=swap" rel="stylesheet">
+
+<style>
+/* =========================
+   PALETA Y TEMAS
+   ========================= */
+:root{
+  --bg:#000000;            /* negro */
+  --text:#ffffff;          /* blanco */
+  --accent:#fd0000;        /* rojo */
+  --muted:#ff0000;         /* gris intenso */
+  --muted-2:#333333;       /* gris intenso 2 */
+  --line:#343434;          /* rojo para bordes */
+  --orange:#ff7a00;        /* naranja para métricas */
+  --card:#0a0a0a;          /* panel oscuro */
+  --table-stripe:#0f0f0f;
+  --good:#ffffff;          /* ingresos: blanco/naranja */
+  --bad:#ff0000;           /* egresos: rojo */
+  --neutral:#343434;       /* balance: gris */
+  --profit-positive:#00ff00; /* verde para rentabilidad positiva */
+  --profit-negative:#ff0000; /* rojo para rentabilidad negativa */
+}
+
+body.light-theme{
+  --bg:#ffffff;
+  --text:#000000;
+  --accent:#ff0000;       /* estilo Nothing: monocromo */
+  --muted:#fa0000;
+  --muted-2:#e6e6e6;
+  --line:#000000;
+  --card:#ffffff;
+  --table-stripe:#fafafa;
+  --good:#000000;
+  --bad:#ff0000;
+  --neutral:#343434;
+  --profit-positive:#008800; /* verde oscuro para rentabilidad positiva */
+  --profit-negative:#cc0000; /* rojo oscuro para rentabilidad negativa */
+}
+
+/* =========================
+   BASE
+   ========================= */
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:'Inter',system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,'Helvetica Neue',Arial,'Noto Sans',sans-serif;
+  transition:background .3s ease,color .3s ease;
+}
+
+.container{max-width:1200px;margin:0 auto;padding:16px}
+
+header{
+  border-bottom:1px solid var(--line);
+  background:linear-gradient(180deg, rgba(255,0,0,.07), transparent 60%);
+}
+header .brand{
+  font-family:'Turret Road', monospace;
+  font-size:24px;
+  letter-spacing:.18em;
+  text-transform:uppercase;
+  padding:16px 0 6px;
+}
+header .subtitle{
+  margin:0 0 12px;
+  opacity:.85;
+  letter-spacing:.22em;
+  text-transform:uppercase;
+  font-size:12px;
+}
+// Verificar autenticación al cargar la aplicación
+if (!auth.check()) {
+  // Si no está autenticado, la redirección se maneja en auth.js
+  // No es necesario hacer nada más aquí
+}
+/* =========================
+   UTILITY BAR (botones)
+   ========================= */
+.utility{
+  display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin:12px 0 20px;
+}
+.utility .spacer{flex:1}
+.btn{
+  background:transparent;
+  color:var(--accent);
+  border:1px solid var(--accent);
+  padding:10px 14px;
+  text-transform:uppercase;
+  letter-spacing:.18em;
+  font-weight:600;
+  font-size:12px;
+  border-radius:10px;
+  cursor:pointer;
+  transition:all .18s ease;
+}
+.btn:hover,.btn:active{
+  background:var(--muted-2);
+  color:#ffffff;
+  border-color:var(--accent);
+}
+.btn.primary{ /* por si se requiere distinto */
+  background:transparent;
+}
+.toggle{
+  border-radius:999px;
+  padding:10px 16px;
+}
+/* Agregar al final de tu CSS existente */
+input:disabled, select:disabled, textarea:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.permission-denied {
+  opacity: 0.7;
+  position: relative;
+}
+
+.permission-denied::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.3);
+  z-index: 1;
+  cursor: not-allowed;
+}
+
+/* =========================
+   TABS
+   ========================= */
+.tabs{
+  display:flex; gap:10px; flex-wrap:wrap; margin:8px 0 16px;
+}
+.tab{
+  cursor:pointer;
+  padding:10px 14px;
+  border:1px solid var(--line);
+  border-radius:12px;
+  text-transform:uppercase;
+  letter-spacing:.18em;
+  font-size:12px;
+  opacity:.85;
+  color: var(--text);
+}
+.tab.active{
+  background:var(--muted);
+  color:#fff;
+  border-color:var(--line);
+}
+
+/* =========================
+   TARJETAS RESUMEN
+   ========================= */
+.grid{
+  display:grid;
+  gap:12px;
+}
+@media(min-width:880px){ .grid.cols-4{grid-template-columns:repeat(4,1fr)} }
+@media(min-width:880px){ .grid.cols-5{grid-template-columns:repeat(5,1fr)} }
+.card{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:16px;
+  padding:16px;
+}
+.card h3{
+  font-family:'Turret Road', monospace;
+  text-transform:uppercase;
+  letter-spacing:.22em;
+  font-size:12px;
+  margin:0 0 8px;
+  color:var(--text);
+}
+.metric{
+  font-family:'Turret Road', monospace;
+  font-size:32px; line-height:1.1;
+  letter-spacing:.08em;
+}
+.metric.good{ color:var(--orange) }     /* ingresos – naranja/blanco */
+.metric.bad{ color:var(--bad) }          /* egresos – rojo */
+.metric.neutral{ color:var(--good) }     /* balance – blanco o negro según tema */
+.metric.profit-positive { color: var(--profit-positive); } /* rentabilidad positiva */
+.metric.profit-negative { color: var(--profit-negative); } /* rentabilidad negativa */
+
+/* =========================
+   TABLAS
+   ========================= */
+.table{
+  width:100%; border-collapse:separate; border-spacing:0; overflow:hidden;
+  border:1px solid var(--line); border-radius:12px; background:var(--card);
+}
+.table thead th{
+  text-align:left; font-size:11px; padding:12px; text-transform:uppercase; letter-spacing:.22em;
+  border-bottom:1px solid var(--line);
+  color: var(--text);
+}
+.table tbody td{ padding:10px 12px; border-bottom:1px solid rgba(255,0,0,.25); color: var(--text); }
+.table tbody tr:nth-child(odd){ background:var(--table-stripe) }
+.amount.income{ color:var(--good) }
+.amount.expense{ color:var(--bad) }
+.amount.neutral{ color:var(--neutral) }
+.actions{ display:flex; gap:8px }
+
+/* =========================
+   FORMULARIOS
+   ========================= */
+label{
+  font-size:11px; text-transform:uppercase; letter-spacing:.22em; display:block; margin-bottom:6px;
+  color: var(--text);
+}
+input,select,textarea{
+  width:100%; padding:10px 12px; border-radius:10px; border:1px solid var(--line);
+  background:var(--card); color:var(--text);
+}
+input::placeholder,textarea::placeholder{ color:#888 }
+.row{ display:grid; gap:10px }
+@media(min-width:780px){ .row.cols-4{ grid-template-columns:repeat(4,1fr)} }
+@media(min-width:780px){ .row.cols-3{ grid-template-columns:repeat(3,1fr)} }
+@media(min-width:780px){ .row.cols-2{ grid-template-columns:repeat(2,1fr)} }
+
+/* =========================
+   MODAL
+   ========================= */
+#modalBackdrop{
+  position:fixed; inset:0; background:rgba(0,0,0,.7); display:none; align-items:center; justify-content:center; z-index:10;
+}
+.modal{
+  width:min(680px,92vw); background:var(--card); border:1px solid var(--line); border-radius:16px; padding:18px;
+  color: var(--text);
+}
+.modal h2{
+  margin:0 0 10px; font-family:'Turret Road', monospace; text-transform:uppercase; letter-spacing:.22em; font-size:16px;
+  color: var(--text);
+}
+.modal .actions{ display:flex; gap:10px; justify-content:flex-end; margin-top:12px }
+
+/* =========================
+   SECCIONES
+   ========================= */
+.section{ display:none }
+.section.active{ display:block }
+
+/* =========================
+   CHART WRAPPER
+   ========================= */
+.chart-wrap{
+  background:var(--card); border:1px solid var(--line); border-radius:16px; padding:12px;
+}
+.chart-title{
+  text-align:center; font-family:'Turret Road', monospace; text-transform:uppercase; letter-spacing:.22em; font-size:12px; margin:0 0 8px;
+  color: var(--text);
+}
+
+/* Footer */
+footer{ border-top:1px solid var(--line); margin-top:24px; padding:16px 0; font-size:12px; letter-spacing:.18em; text-transform:uppercase; opacity:.8; color: var(--text); }
+
+/* =========================
+   NUEVOS ESTILOS
+   ========================= */
+
+/* Selector de período para gráficos */
+.period-selector {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+  justify-content: center;
+}
+
+.period-btn {
+  padding: 8px 12px;
+  background: transparent;
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  transition: all 0.18s ease;
+}
+
+.period-btn.active {
+  background: var(--accent);
+  color: var(--bg);
+}
+
+/* Mejoras para inputs de fecha */
+input[type="date"] {
+  position: relative;
+  cursor: pointer;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(1);
+  cursor: pointer;
+}
+
+body.light-theme input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(0);
+}
+
+/* Gráficos de porcentaje */
+.percentage-charts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+@media (max-width: 768px) {
+  .percentage-charts {
+    grid-template-columns: 1fr;
+  }
+}
+
+.percentage-chart-container {
+  position: relative;
+  height: 200px;
+}
+
+.percentage-value {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  font-family: 'Turret Road', monospace;
+  font-size: 24px;
+}
+
+.percentage-label {
+  font-size: 14px;
+  opacity: 0.8;
+}
+
+/* =========================
+   MENÚ DE CATEGORÍAS
+   ========================= */
+.category-menu {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 20px;
+  margin-bottom: 30px;
+}
+
+.category-menu h2 {
+  font-family: 'Turret Road', monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.22em;
+  font-size: 16px;
+  margin-bottom: 20px;
+  text-align: center;
+  color: var(--text);
+}
+
+.category-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 15px;
+}
+
+.category-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 15px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  transition: all 0.3s ease;
+  background: var(--muted-2);
+  cursor: pointer;
+  color: var(--text);
+}
+
+.category-item:hover {
+  background: var(--muted);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(255, 0, 0, 0.2);
+}
+
+.category-icon {
+  width: 40px;
+  height: 40px;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--card);
+  font-size: 20px;
+}
+
+.category-name {
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  text-align: center;
+  margin-bottom: 5px;
+  font-weight: 600;
+}
+
+.category-amount {
+  font-family: 'Turret Road', monospace;
+  font-size: 18px;
+}
+
+.category-percentage {
+  font-size: 12px;
+  margin-top: 5px;
+  opacity: 0.8;
+}
+
+.category-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 15px;
+  justify-content: center;
+  margin-top: 20px;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--text);
+}
+
+.legend-color {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+}
+
+/* Responsive */
+@media (max-width: 600px) {
+  .category-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* Estilo para los porcentajes en las tarjetas de categorías */
+.percentage-display {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 5px;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.percentage-positive {
+  color: var(--orange);
+}
+
+.percentage-negative {
+  color: var(--bad);
+}
+
+/* =========================
+   ESTILOS MEJORADOS PARA FORMULARIOS EN AMBOS TEMAS
+   ========================= */
+.form-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 20px;
+  margin-bottom: 20px;
+}
+
+.form-card label {
+  color: var(--text);
+}
+
+.form-card input,
+.form-card select {
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--line);
+}
+
+.form-card input::placeholder {
+  color: var(--muted-2);
+}
+
+/* =========================
+   MEJORAS PARA LA TABLA EN AMBOS TEMAS
+   ========================= */
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 16px;
+}
+
+.data-table th {
+  background: var(--muted-2);
+  color: var(--text);
+  padding: 12px;
+  text-align: left;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: 12px;
+  border-bottom: 2px solid var(--line);
+}
+
+.data-table td {
+  padding: 12px;
+  border-bottom: 1px solid var(--line);
+  color: var(--text);
+}
+
+.data-table tr:nth-child(even) {
+  background: var(--table-stripe);
+}
+
+/* =========================
+   ESTILOS ESPECÍFICOS PARA BOTONES EN AMBOS TEMAS
+   ========================= */
+.btn-form {
+  background: var(--accent);
+  color: var(--bg);
+  border: none;
+  padding: 12px 24px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-weight: 600;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-form:hover {
+  background: var(--muted);
+  transform: translateY(-2px);
+}
+
+/* =========================
+   TARJETAS DE RESUMEN DIARIO
+   ========================= */
+.daily-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.summary-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px;
+  text-align: center;
+}
+
+.summary-card h4 {
+  margin: 0 0 8px 0;
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text);
+}
+
+.summary-value {
+  font-family: 'Turret Road', monospace;
+  font-size: 24px;
+  font-weight: bold;
+}
+
+.summary-value.income {
+  color: var(--orange);
+}
+
+.summary-value.expense {
+  color: var(--bad);
+}
+
+.summary-value.net {
+  color: var(--good);
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="container">
+    <div class="brand">Andrómeda Tattoo Studio Corp</div>
+    <div class="subtitle">Sistema Avanzado de Gestión Financiera — División Contabilidad</div>
+
+    <!-- Barra utilitaria -->
+    <div class="utility">
+      <button id="themeToggle" class="btn toggle">Tema Claro</button>
+      <div class="spacer"></div>
+      <div id="currentUser" style="margin: 0 15px; text-transform: uppercase; letter-spacing: 0.1em;">
+       Usuario: <span id="usernameDisplay"></span>
+      </div>
+      <button id="exportExcel" class="btn">Exportar a Excel</button>
+      <button id="exportPdf" class="btn">Exportar PDF</button>
+      <button id="clearData" class="btn">Depurar Datos</button>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs">
+      <div class="tab active" data-tab="dashboard">Dashboard</div>
+      <div class="tab" data-tab="daily">Vista Diaria</div>
+      <div class="tab" data-tab="supplies">Insumos</div>
+      <div class="tab" data-tab="metrics">Métricas Longitudinales</div>
+      <div class="tab" data-tab="categories">Categorías</div> <!-- Nueva pestaña -->
+    </div>
+  </div>
+ <button id="logoutBtn" class="btn">Cerrar Sesión</button>
+</div>
+</header>
+
+<main class="container">
+  <!-- ===== Dashboard ===== -->
+  <section id="dashboard" class="section active">
+    <div class="grid cols-5">
+      <div class="card">
+        <h3>Ganancias Netas</h3>
+        <div id="metricNet" class="metric neutral">$0.00</div>
+      </div>
+      <div class="card">
+        <h3>Ingresos Totales</h3>
+        <div id="metricIncome" class="metric good">$0.00</div>
+      </div>
+      <div class="card">
+        <h3>Egresos Totales</h3>
+        <div id="metricExpense" class="metric bad">$0.00</div>
+      </div>
+      <div class="card">
+        <h3>Gastos en Insumos</h3>
+        <div id="metricSupplies" class="metric bad">$0.00</div>
+      </div>
+      <div class="card">
+        <h3>Rentabilidad</h3>
+        <div id="metricProfitability" class="metric neutral">0.0%</div>
+      </div>
+    </div>
+
+    <!-- Selector de período -->
+    <div class="period-selector">
+      <button class="period-btn active" data-period="day">Día</button>
+      <button class="period-btn" data-period="month">Mes</button>
+      <button class="period-btn" data-period="year">Año</button>
+    </div>
+
+    <div class="grid" style="margin-top:12px">
+      <div class="chart-wrap">
+        <div class="chart-title">Flujo (Ingresos vs Gastos)</div>
+        <canvas id="flowChart" height="120"></canvas>
+      </div>
+    </div>
+
+    <!-- Gráficos de porcentaje -->
+    <div class="percentage-charts">
+      <div class="card">
+        <div class="chart-title">Composición de Ingresos</div>
+        <div class="percentage-chart-container">
+          <canvas id="incomePieChart"></canvas>
+          <div class="percentage-value">
+            <span id="incomeTotalValue">$0</span>
+            <div class="percentage-label">Total</div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="chart-title">Composición de Egresos</div>
+        <div class="percentage-chart-container">
+          <canvas id="expensePieChart"></canvas>
+          <div class="percentage-value">
+            <span id="expenseTotalValue">$0</span>
+            <div class="percentage-label">Total</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Vista diaria ===== -->
+  <section id="daily" class="section">
+    <div class="form-card">
+      <form id="dailyForm" autocomplete="off">
+        <div class="row cols-4">
+          <div>
+            <label for="dailyDate">Fecha</label>
+            <input type="date" id="dailyDate" required />
+          </div>
+          <div>
+            <label for="dailyType">Tipo</label>
+            <select id="dailyType" required>
+              <option value="income">Ingreso</option>
+              <option value="expense">Egreso</option>
+            </select>
+          </div>
+          <div>
+            <label for="dailyCategory">Categoría</label>
+            <select id="dailyCategory">
+              <option value="tattoo">Tatuajes</option>
+              <option value="piercing">Piercings</option>
+              <option value="product">Productos</option>
+              <option value="supplies">Insumos</option>
+              <option value="rent">Alquiler</option>
+              <option value="salary">Nóminas</option>
+              <option value="other" selected>Otros</option>
+            </select>
+          </div>
+          <div>
+            <label for="dailyAmount">Monto (MXN)</label>
+            <input type="number" id="dailyAmount" step="0.01" min="0" required />
+          </div>
+        </div>
+        <div style="margin-top:10px">
+          <label for="dailyDescription">Descripción</label>
+          <input id="dailyDescription" type="text" placeholder="Detalle"/>
+        </div>
+        <div class="actions" style="margin-top:12px">
+          <button class="btn-form" type="submit">Guardar</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="form-card">
+      <h3 class="chart-title">Resumen Diario (últimos 7 días)</h3>
+      <div id="dailySummary" class="daily-summary"></div>
+    </div>
+
+    <div class="form-card">
+      <h3 class="chart-title">Registros Contables</h3>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Fecha</th><th>Tipo</th><th>Descripción</th><th>Monto</th><th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="dataBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Otras secciones (supplies, metrics, categories) se mantienen igual -->
+  <!-- ===== Insumos / Inventario ===== -->
+  <section id="supplies" class="section">
+    <div class="actions" style="margin:0 0 12px; justify-content:flex-end">
+      <button id="btnAddSupply" class="btn">Registrar Movimiento</button>
+    </div>
+
+    <div class="grid cols-4">
+      <div class="card">
+        <h3>Stock Total de Insumos</h3>
+        <div id="metricStock" class="metric neutral">0</div>
+      </div>
+      <div class="card">
+        <h3>Valorización a Costo</h3>
+        <div id="metricStockCost" class="metric neutral">$0.00</div>
+      </div>
+      <div class="card">
+        <h3>Ingresos por Venta</h3>
+        <div id="metricSalesIncome" class="metric good">$0.00</div>
+      </div>
+      <div class="card">
+        <h3>Gasto en Compras</h3>
+        <div id="metricBuyExpense" class="metric bad">$0.00</div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:12px">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Insumo</th><th>Cantidad</th><th>Costo Unit.</th><th>Precio Venta</th><th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="inventoryBody"></tbody>
+      </table>
+    </div>
+
+    <div class="card" style="margin-top:12px">
+      <div class="chart-title">Composición de Ingresos/Egresos por Insumos</div>
+      <canvas id="suppliesChart" height="110"></canvas>
+    </div>
+  </section>
+
+  <!-- ===== Métricas Longitudinales ===== -->
+  <section id="metrics" class="section">
+    <div class="period-selector">
+      <button class="period-btn active" data-period="day">Día</button>
+      <button class="period-btn" data-period="month">Mes</button>
+      <button class="period-btn" data-period="year">Año</button>
+    </div>
+    
+    <div class="card">
+      <div class="chart-title">Ingresos vs Gastos (Acumulado)</div>
+      <canvas id="overlayChart" height="140"></canvas>
+    </div>
+  </section>
+
+  <!-- ===== Categorías ===== -->
+  <section id="categories" class="section">
+    <div class="category-menu">
+      <h2>Resumen por Categorías</h2>
+      <div class="category-grid" id="categoryGrid">
+        <!-- Las categorías se cargarán dinámicamente con JavaScript -->
+      </div>
+    </div>
+
+    <div class="category-legend">
+      <div class="legend-item">
+        <div class="legend-color" style="background-color: var(--orange);"></div>
+        <span>Ingresos</span>
+      </div>
+      <div class="legend-item">
+        <div class="legend-color" style="background-color: var(--bad);"></div>
+        <span>Egresos</span>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ===== MODAL Insumos ===== -->
+<div id="modalBackdrop">
+  <div class="modal">
+    <h2 id="modalTitle">Movimiento de Insumo</h2>
+    <div class="row cols-2">
+      <div>
+        <label for="supplyDate">Fecha</label>
+        <input type="date" id="supplyDate"/>
+      </div>
+      <div>
+        <label for="supplyMode">Operación</label>
+        <select id="supplyMode">
+          <option value="buy">Comprar (gasto)</option>
+          <option value="sell">Vender (ingreso)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row cols-2" style="margin-top:10px">
+      <div>
+        <label for="supplyName">Nombre del Insumo</label>
+        <input type="text" id="supplyName" placeholder="Ej: Tinta Negra"/>
+      </div>
+      <div>
+        <label for="supplyUnits">Cantidad</label>
+        <input type="number" id="supplyUnits" min="1" step="1" placeholder="Ej: 10"/>
+      </div>
+    </div>
+
+    <div class="row cols-2" style="margin-top:10px">
+      <div>
+        <label for="supplyCost">Costo Unitario (MXN)</label>
+        <input type="number" id="supplyCost" min="0.01" step="0.01" placeholder="Ej: 125.50"/>
+      </div>
+      <div>
+        <label for="supplyPrice">Precio de Venta (MXN)</label>
+        <input type="number" id="supplyPrice" min="0.01" step="0.01" placeholder="Ej: 220.00"/>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button id="saveSupply" class="btn">Guardar</button>
+      <button id="cancelSupply" class="btn">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<footer class="container">
+  <div>ANDRÓMEDA TATTOO STUDIO CORP © 2077 | TODOS LOS DERECHOS RESERVADOS</div>
+  <div>División Financiera | Núcleo Sigma | Versión 2.1</div>
+</footer>
+
+<script>
+/* =========================
+   STORAGE KEYS (conservados)
+   ========================= */
+const DB_KEY      = 'andromedaAccountingData';   // registros diarios
+const SUPPLIES_KEY= 'andromedaSuppliesData';     // inventario + migración
+const THEME_KEY   = 'andromedaTheme';            // preferencia de tema
+/* En tu archivo original estas claves ya existen y se usan en exportaciones y cálculos. Las mantengo para compatibilidad. */ // :contentReference[oaicite:2]{index=2}
+
+// Nueva clave para almacenar la preferencia de período
+const PERIOD_KEY = 'andromedaPeriodPreference';
+
+/* =========================
+   UTILIDADES
+   ========================= */
+const $ = sel => document.querySelector(sel);
+const currency = new Intl.NumberFormat('es-MX',{minimumFractionDigits:2, maximumFractionDigits:2});
+const money = n => (n<0?'-':'')+'$'+currency.format(Math.abs(n));
+const todayStr = ()=>{ const d=new Date(); return d.toISOString().slice(0,10); };
+
+function readJSON(key, fallback=[]){
+  try{ const raw=localStorage.getItem(key); return raw?JSON.parse(raw):fallback; }catch{ return fallback; }
+}
+function writeJSON(key, val){ localStorage.setItem(key, JSON.stringify(val)); }
+
+/* =========================
+   DATOS
+   ========================= */
+// Registros contables: {id,date,type('income'|'expense'),category,amount,description}
+function getAccounting(){ return readJSON(DB_KEY, []); }
+function setAccounting(arr){ writeJSON(DB_KEY, arr); }
+
+// Inventario:
+// Guardamos un diccionario por nombre normalizado.
+// items[nameKey] = { name, stock, cost, price }
+function getInventory(){
+  const data = readJSON(SUPPLIES_KEY, null);
+  // Migración desde estructura antigua (lista de compras con {date,name,units,cost})
+  if(Array.isArray(data)){
+    // Era array de movimientos. Reagregamos inventario a partir de compras.
+    const items = {};
+    data.forEach(m=>{
+      const k = normalize(m.name);
+      if(!items[k]) items[k]={name:m.name, stock:0, cost:Number(m.cost)||0, price:Number(m.price)||Number(m.cost)||0};
+      items[k].stock += Number(m.units)||0;
+      items[k].cost  = Number(m.cost)||items[k].cost;
+      if(m.price) items[k].price = Number(m.price);
+    });
+    writeJSON(SUPPLIES_KEY, {items, totals:{salesIncome:0, buyExpense: data.reduce((s,m)=>s+(Number(m.units)*Number(m.cost)||0),0)}});
+    return {items, totals:{salesIncome:0, buyExpense: data.reduce((s,m)=>s+(Number(m.units)*Number(m.cost)||0),0)}};
+  }
+  return data || {items:{}, totals:{salesIncome:0, buyExpense:0}};
+}
+function setInventory(obj){ writeJSON(SUPPLIES_KEY, obj); }
+
+function normalize(name){ return String(name||'').trim().toLowerCase(); }
+
+/* =========================
+   INICIALIZACIÓN
+   ========================= */
+const sections = {
+  dashboard: $('#dashboard'),
+  daily: $('#daily'),
+  supplies: $('#supplies'),
+  metrics: $('#metrics'),
+  categories: $('#categories')  // Nueva sección
+};
+document.querySelectorAll('.tab').forEach(t=>{
+  t.addEventListener('click',()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+    const tab = t.dataset.tab;
+    Object.keys(sections).forEach(k=>sections[k].classList.toggle('active', k===tab));
+    // re-render charts por tema/tamaño
+    if(tab==='dashboard') { renderFlow(); renderPercentageCharts(); }
+    if(tab==='supplies') renderSuppliesChart();
+    if(tab==='metrics') renderOverlay();
+    if(tab==='categories') loadCategories(); // Cargar categorías
+  });
+});
+
+// Tema (oscuro por defecto)
+function loadTheme(){
+  const saved = localStorage.getItem(THEME_KEY);
+  if(saved==='light'){ document.body.classList.add('light-theme'); $('#themeToggle').textContent='Tema Oscuro'; }
+  else { $('#themeToggle').textContent='Tema Claro'; }
+}
+function toggleTheme(){
+  const isLight = document.body.classList.toggle('light-theme');
+  localStorage.setItem(THEME_KEY, isLight?'light':'dark');
+  $('#themeToggle').textContent = isLight ? 'Tema Oscuro' : 'Tema Claro';
+  renderFlow(); renderSuppliesChart(); renderOverlay(); renderPercentageCharts();
+  if ($('#categories').classList.contains('active')) loadCategories();
+}
+$('#themeToggle').addEventListener('click', toggleTheme);
+loadTheme(); // por defecto oscuro (si no hay preferencia)
+
+// Selector de período
+let currentPeriod = localStorage.getItem(PERIOD_KEY) || 'day';
+document.querySelectorAll('.period-btn').forEach(btn => {
+  if (btn.dataset.period === currentPeriod) {
+    btn.classList.add('active');
+  } else {
+    btn.classList.remove('active');
+  }
+  
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.period-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentPeriod = btn.dataset.period;
+    localStorage.setItem(PERIOD_KEY, currentPeriod);
+    
+    // Actualizar gráficos según el período seleccionado
+    if ($('#dashboard').classList.contains('active')) {
+      renderFlow();
+      renderPercentageCharts();
+    }
+    if ($('#metrics').classList.contains('active')) {
+      renderOverlay();
+    }
+  });
+});
+
+/* =========================
+   VISTA DIARIA
+   ========================= */
+(function setupDaily(){
+  // Cargar la última fecha utilizada o usar la fecha actual
+  const lastDate = localStorage.getItem('lastSelectedDate') || todayStr();
+  $('#dailyDate').value = lastDate;
+
+  $('#dailyForm').addEventListener('submit', (e)=>{
+  if (!auth.hasPermission('add')) {
+    alert('No tienes permisos para agregar registros');
+    e.preventDefault();
+    return;
+  }
+    e.preventDefault();
+    const date = $('#dailyDate').value;
+    const type = $('#dailyType').value; // income|expense
+    const category = $('#dailyCategory').value || 'other';
+    const amount = Number($('#dailyAmount').value);
+    const description = ($('#dailyDescription').value||'').trim() || 'Sin descripción';
+    if(!date || !Number.isFinite(amount)){ alert('Completa los campos correctamente'); return; }
+    const data = getAccounting();
+    data.push({id:Date.now(), date, type, category, amount, description});
+    setAccounting(data);
+    
+    // Guardar la fecha seleccionada para mantenerla
+    localStorage.setItem('lastSelectedDate', date);
+    
+    // Limpiar solo los campos que no son la fecha
+    $('#dailyType').value = 'income';
+    $('#dailyCategory').value = 'other';
+    $('#dailyAmount').value = '';
+    $('#dailyDescription').value = '';
+    
+    loadTable(); recalc(); renderFlow(); renderOverlay(); renderPercentageCharts();
+    if ($('#categories').classList.contains('active')) loadCategories();
+    alert('Registro guardado');
+  });
+})();
+
+function loadTable(){
+  const tbody = $('#dataBody'); tbody.innerHTML='';
+  const data = getAccounting().slice().sort((a,b)=>new Date(b.date)-new Date(a.date));
+  if(!data.length){ tbody.innerHTML = '<tr><td colspan="5" class="amount neutral" style="text-align:center;padding:18px">No hay datos</td></tr>'; return; }
+  data.forEach(r=>{
+    const tr = document.createElement('tr');
+    const isIncome = r.type==='income';
+    tr.innerHTML = `
+      <td>${new Date(r.date).toLocaleDateString('es-MX')}</td>
+      <td style="text-transform:uppercase;letter-spacing:.18em">${isIncome?'Ingreso':'Egreso'}</td>
+      <td>${escapeHtml(r.description)}</td>
+      <td class="amount ${isIncome?'income':'expense'}">${money(isIncome? r.amount : -r.amount)}</td>
+      <td class="actions">
+        <button class="btn btn-sm" data-act="edit" data-id="${r.id}">Editar</button>
+        <button class="btn btn-sm" data-act="del" data-id="${r.id}">Eliminar</button>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  // Acciones (edición rápida)
+  tbody.querySelectorAll('button').forEach(b=>{
+    b.addEventListener('click',()=>{
+      const id = Number(b.dataset.id); const act=b.dataset.act;
+         if (act==='del'){
+         if (!auth.hasPermission('delete')) {
+         alert('No tienes permisos para eliminar registros');
+         return;
+       }
+      }else if(act==='edit'){
+        const data = getAccounting(); const r = data.find(x=>x.id===id); if(!r) return;
+        const newDate = prompt('Fecha (YYYY-MM-DD):', r.date)||r.date;
+        const newType = prompt('Tipo (income/expense):', r.type)||r.type;
+        const newCat  = prompt('Categoría:', r.category)||r.category;
+        const newDesc = prompt('Descripción:', r.description)||r.description;
+        const newAmt  = Number(prompt('Monto:', r.amount)); if(!Number.isFinite(newAmt)) return;
+        Object.assign(r,{date:newDate,type:newType,category:newCat,description:newDesc,amount:newAmt});
+        setAccounting(data); loadTable(); recalc(); renderFlow(); renderOverlay(); renderPercentageCharts();
+        if ($('#categories').classList.contains('active')) loadCategories();
+      }
+    });
+  });
+
+  // mini resumen por últimos 7 días
+  const summary = $('#dailySummary'); summary.innerHTML='';
+  const byDay = {};
+  getAccounting().forEach(it=>{
+    if(!byDay[it.date]) byDay[it.date]={income:0,expense:0};
+    if(it.type==='income') byDay[it.date].income+=it.amount; else byDay[it.date].expense+=it.amount;
+  });
+  Object.keys(byDay).sort().slice(-7).forEach(k=>{
+    const net = byDay[k].income - byDay[k].expense;
+    const wrap = document.createElement('div'); wrap.className='summary-card';
+    wrap.innerHTML=`
+      <h4>${new Date(k).toLocaleDateString('es-MX',{weekday:'short',day:'2-digit', month:'short'})}</h4>
+      <div class="summary-value income">${money(byDay[k].income)}</div>
+      <div class="summary-value expense">${money(-byDay[k].expense)}</div>
+      <div class="summary-value ${net>=0?'income':'expense'}">${money(net)}</div>`;
+    summary.appendChild(wrap);
+  });
+}
+loadTable();
+
+/* =========================
+   INVENTARIO / INSUMOS
+   ========================= */
+// Lógica corregida:
+// - Comprar: aumenta stock, registra EGRESO (negativo) en contabilidad
+// - Vender: disminuye stock (si hay), registra INGRESO (positivo) en contabilidad
+// - Si no hay stock suficiente: alerta y se cancela.
+
+const modal = $('#modalBackdrop');
+$('#btnAddSupply').addEventListener('click', ()=>{
+  $('#modalTitle').textContent='Movimiento de Insumo';
+  $('#supplyDate').value = todayStr();
+  $('#supplyMode').value='buy';
+  $('#supplyName').value=''; $('#supplyUnits').value=''; $('#supplyCost').value=''; $('#supplyPrice').value='';
+  modal.style.display='flex';
+});
+$('#cancelSupply').addEventListener('click',()=> modal.style.display='none');
+
+$('#saveSupply').addEventListener('click', ()=>{
+  const date = $('#supplyDate').value || todayStr();
+  const mode = $('#supplyMode').value; // buy|sell
+  const name = ($('#supplyName').value||'').trim();
+  const units= Math.floor(Number($('#supplyUnits').value));
+  const cost = Number($('#supplyCost').value);
+  const price= Number($('#supplyPrice').value);
+
+  if(!name || !Number.isFinite(units) || units<=0){ alert('Cantidad inválida'); return; }
+  let inv = getInventory();
+  const key = normalize(name);
+  if(!inv.items[key]) inv.items[key] = {name, stock:0, cost: Number.isFinite(cost)?cost:0, price: Number.isFinite(price)?price:(Number.isFinite(cost)?cost:0)};
+
+  if(mode==='buy'){
+    if(!Number.isFinite(cost) || cost<=0){ alert('Ingresa costo unitario válido'); return; }
+    inv.items[key].name = name;
+    // Actualiza costo promedio simple (opcional)
+    const prevStock = inv.items[key].stock;
+    const prevCost = inv.items[key].cost;
+    const newStock = prevStock + units;
+    const newCost = newStock>0 ? ((prevCost*prevStock)+(cost*units))/newStock : cost;
+    inv.items[key].stock = newStock;
+    inv.items[key].cost  = newCost;
+
+    // Contabilidad: egreso por compra
+    const total = units*cost;
+    const acc = getAccounting();
+    acc.push({id:Date.now(), date, type:'expense', category:'supplies', amount: total, description:`Compra de ${name} (${units})`});
+    setAccounting(acc);
+    inv.totals.buyExpense += total;
+
+  }else{ // sell
+    const have = inv.items[key].stock;
+    if(units>have){ alert(`Stock insuficiente: disponible ${have}`); return; }
+    const sellPrice = Number.isFinite(price) && price>0 ? price : (inv.items[key].price||inv.items[key].cost||0);
+    if(!Number.isFinite(sellPrice) || sellPrice<=0){ alert('Ingresa precio de venta válido'); return; }
+    inv.items[key].stock -= units;
+    inv.items[key].price = sellPrice;
+
+    // Contabilidad: ingreso por venta de insumos
+    const total = units*sellPrice;
+    const acc = getAccounting();
+    acc.push({id:Date.now(), date, type:'income', category:'supplies', amount: total, description:`Venta de ${name} (${units})`});
+    setAccounting(acc);
+    inv.totals.salesIncome += total;
+  }
+
+  setInventory(inv);
+  modal.style.display='none';
+  renderInventory(); recalc(); renderSuppliesChart(); renderFlow(); renderOverlay(); renderPercentageCharts();
+  if ($('#categories').classList.contains('active')) loadCategories();
+});
+
+/* Tabla de inventario */
+function renderInventory(){
+  const tbody = $('#inventoryBody'); tbody.innerHTML='';
+  const inv = getInventory();
+  const entries = Object.values(inv.items).sort((a,b)=>a.name.localeCompare(b.name));
+  if(entries.length===0){
+    tbody.innerHTML='<tr><td colspan="5" class="amount neutral" style="text-align:center;padding:18px">Sin insumos</td></tr>';
+    return;
+  }
+  entries.forEach(item=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${escapeHtml(item.name)}</td>
+      <td>${item.stock}</td>
+      <td>${money(item.cost)}</td>
+      <td>${money(item.price||0)}</td>
+      <td class="actions">
+        <button class="btn" data-act="edit" data-name="${encodeURIComponent(item.name)}">Editar</button>
+        <button class="btn" data-act="sell" data-name="${encodeURIComponent(item.name)}">Vender</button>
+        <button class="btn" data-act="buy"  data-name="${encodeURIComponent(item.name)}">Comprar</button>
+      </td>`;
+    tbody.appendChild(tr);
+  });
+
+  tbody.querySelectorAll('button').forEach(b=>{
+    b.addEventListener('click',()=>{
+      const act=b.dataset.act; const name=decodeURIComponent(b.dataset.name);
+      const inv=getInventory(); const key=normalize(name); const it=inv.items[key];
+      if(!it) return;
+      if(act==='edit'){
+        // editar precio/costo manualmente
+        const newCost = Number(prompt('Costo unitario:', it.cost));
+        const newPrice= Number(prompt('Precio de venta:', it.price||it.cost));
+        if(Number.isFinite(newCost)&&newCost>0) it.cost=newCost;
+        if(Number.isFinite(newPrice)&&newPrice>0) it.price=newPrice;
+        inv.items[key]=it; setInventory(inv); renderInventory();
+      }else if(act==='sell'){
+        $('#modalTitle').textContent='Vender Insumo';
+        $('#supplyMode').value='sell';
+        $('#supplyName').value=it.name;
+        $('#supplyUnits').value='';
+        $('#supplyCost').value=it.cost;
+        $('#supplyPrice').value=it.price||it.cost;
+        $('#supplyDate').value=todayStr();
+        modal.style.display='flex';
+      }else if(act==='buy'){
+        $('#modalTitle').textContent='Comprar Insumo';
+        $('#supplyMode').value='buy';
+        $('#supplyName').value=it.name;
+        $('#supplyUnits').value='';
+        $('#supplyCost').value=it.cost;
+        $('#supplyPrice').value=it.price||it.cost;
+        $('#supplyDate').value=todayStr();
+        modal.style.display='flex';
+      }
+    });
+  });
+
+  // Métricas de inventario
+  $('#metricStock').textContent = entries.reduce((s,i)=>s+i.stock,0);
+  const stockCost = entries.reduce((s,i)=>s + (i.stock*i.cost),0);
+  $('#metricStockCost').textContent = money(stockCost);
+
+  const totals = getInventory().totals||{salesIncome:0,buyExpense:0};
+  $('#metricSalesIncome').textContent = money(totals.salesIncome);
+  $('#metricBuyExpense').textContent  = money(-totals.buyExpense);
+}
+renderInventory();
+
+/* =========================
+   CÁLCULOS Y GRÁFICOS
+   ========================= */
+function recalc(){
+  const data = getAccounting();
+  const income = data.filter(x=>x.type==='income').reduce((s,x)=>s+x.amount,0);
+  const expense = data.filter(x=>x.type==='expense').reduce((s,x)=>s+x.amount,0);
+  const suppliesExpense = data.filter(x=>x.category==='supplies' && x.type==='expense').reduce((s,x)=>s+x.amount,0);
+  const net = income - expense;
+  
+  // Calcular rentabilidad (porcentaje de ganancia sobre ingresos)
+  const profitability = income > 0 ? ((income - expense) / income * 100) : 0;
+
+  $('#metricNet').textContent = money(net);
+  $('#metricIncome').textContent = money(income);
+  $('#metricExpense').textContent = money(-expense);
+  $('#metricSupplies').textContent = money(-suppliesExpense);
+  
+  // Actualizar métrica de rentabilidad
+  const profitabilityElement = $('#metricProfitability');
+  profitabilityElement.textContent = profitability.toFixed(1) + '%';
+  
+  // Aplicar estilo según si es positivo o negativo
+  if (profitability > 0) {
+    profitabilityElement.className = 'metric profit-positive';
+  } else if (profitability < 0) {
+    profitabilityElement.className = 'metric profit-negative';
+  } else {
+    profitabilityElement.className = 'metric neutral';
+  }
+}
+recalc();
+function displayUserInfo() {
+  const user = auth.getUser();
+  if (user) {
+    document.getElementById('usernameDisplay').textContent = user;
+  }
+}
+document.getElementById('logoutBtn').addEventListener('click', function() {
+  if (confirm('¿Estás seguro de que deseas cerrar la sesión?')) {
+    auth.logout();
+  }
+});
+displayUserInfo();
+// Aplicar permisos basados en el rol del usuario
+function applyPermissions() {
+  const userRole = auth.getRole();
+  const username = auth.getUser();
+  
+  // Ocultar/mostrar elementos según los permisos
+  switch(userRole) {
+    case 'admin': // T.A.R.S - Acceso completo
+      // Todos los elementos visibles
+      break;
+      
+    case 'editor': // K.I.P.P - Agregar y visualizar, sin eliminar
+      document.getElementById('clearData').style.display = 'none';
+      // Ocultar botones de eliminar en registros
+      document.querySelectorAll('button[data-act="del"]').forEach(btn => {
+        btn.style.display = 'none';
+      });
+      break;
+      
+    case 'supplier': // C.A.S.E - Solo agregar insumos y visualizar
+      document.getElementById('clearData').style.display = 'none';
+      // Ocultar formulario de registros diarios
+      document.getElementById('dailyForm').style.display = 'none';
+      // Ocultar botones de eliminar
+      document.querySelectorAll('button[data-act="del"]').forEach(btn => {
+        btn.style.display = 'none';
+      });
+      // Mostrar solo pestañas relevantes
+      document.querySelectorAll('.tab').forEach(tab => {
+        if (!tab.dataset.tab.includes('supplies') && !tab.dataset.tab.includes('dashboard')) {
+          tab.style.display = 'none';
+        }
+      });
+      break;
+      
+    case 'viewer': // P.L.E.X - Solo visualización
+      document.getElementById('clearData').style.display = 'none';
+      document.getElementById('exportExcel').style.display = 'none';
+      document.getElementById('exportPdf').style.display = 'none';
+      document.getElementById('btnAddSupply').style.display = 'none';
+      document.getElementById('dailyForm').style.display = 'none';
+      
+      // Ocultar todos los botones de acción
+      document.querySelectorAll('button[data-act="del"], button[data-act="edit"]').forEach(btn => {
+        btn.style.display = 'none';
+      });
+      
+      // Deshabilitar todos los formularios y campos de entrada
+      document.querySelectorAll('input, select, textarea, button[type="submit"]').forEach(input => {
+        input.disabled = true;
+      });
+      
+      // Ocultar pestañas no relevantes
+      document.querySelectorAll('.tab').forEach(tab => {
+        if (!tab.dataset.tab.includes('dashboard') && !tab.dataset.tab.includes('metrics')) {
+          tab.style.display = 'none';
+        }
+      });
+      break;
+  }
+  
+  // Mostrar información del rol
+  const roleDisplay = document.createElement('div');
+  roleDisplay.style.margin = '0 15px';
+  roleDisplay.style.textTransform = 'uppercase';
+  roleDisplay.style.letterSpacing = '0.1em';
+  roleDisplay.style.fontSize = '12px';
+  roleDisplay.textContent = `Rol: ${userRole}`;
+  
+  document.getElementById('currentUser').appendChild(roleDisplay);
+}
+
+// Llamar a la función después de displayUserInfo()
+applyPermissions();
+/* Flujo (líneas) */
+let flowChart;
+function renderFlow(){
+  const ctx = $('#flowChart').getContext('2d');
+  const data = getAccounting().slice().sort((a,b)=>new Date(a.date)-new Date(b.date));
+  
+  // Agrupar datos según el período seleccionado
+  let groupedData = {};
+  const textColor = getComputedStyle(document.body).getPropertyValue('--text');
+  
+  if (currentPeriod === 'day') {
+    // Agrupamiento por día
+    data.forEach(r=>{
+      if(!groupedData[r.date]) groupedData[r.date]={income:0,expense:0};
+      if(r.type==='income') groupedData[r.date].income+=r.amount; else groupedData[r.date].expense+=r.amount;
+    });
+  } else if (currentPeriod === 'month') {
+    // Agrupamiento por mes
+    data.forEach(r=>{
+      const date = new Date(r.date);
+      const monthKey = `${date.getFullYear()}-${date.getMonth()+1}`;
+      if(!groupedData[monthKey]) groupedData[monthKey]={income:0,expense:0};
+      if(r.type==='income') groupedData[monthKey].income+=r.amount; else groupedData[monthKey].expense+=r.amount;
+    });
+  } else if (currentPeriod === 'year') {
+    // Agrupamiento por año
+    data.forEach(r=>{
+      const date = new Date(r.date);
+      const yearKey = date.getFullYear();
+      if(!groupedData[yearKey]) groupedData[yearKey]={income:0,expense:0};
+      if(r.type==='income') groupedData[yearKey].income+=r.amount; else groupedData[yearKey].expense+=r.amount;
+    });
+  }
+  
+  const labels = Object.keys(groupedData);
+  const incomes = labels.map(d=>groupedData[d].income);
+  const expenses= labels.map(d=>-groupedData[d].expense);
+
+  if(flowChart) flowChart.destroy();
+  flowChart = new Chart(ctx,{
+    type:'line',
+    data:{
+      labels,
+      datasets:[
+        {label:'Ingresos', data:incomes, borderColor:'#ff7a00', backgroundColor:'rgba(255,122,0,.15)', tension:.25},
+        {label:'Gastos', data:expenses, borderColor:'#ff0000', backgroundColor:'rgba(255,0,0,.15)', tension:.25}
+      ]
+    },
+    options:{
+      plugins:{ legend:{labels:{color:textColor}}},
+      scales:{
+        x:{ ticks:{color:textColor}, grid:{color:'rgba(255,0,0,.15)'} },
+        y:{ ticks:{color:textColor}, grid:{color:'rgba(255,0,0,.15)'} }
+      }
+    }
+  });
+}
+
+/* Composición Insumos */
+let suppliesChart;
+function renderSuppliesChart(){
+  const ctx = $('#suppliesChart').getContext('2d');
+  const acc = getAccounting();
+  const byCat = { income:0, expense:0 };
+  acc.forEach(r=>{
+    if(r.category==='supplies'){
+      if(r.type==='income') byCat.income += r.amount;
+      else byCat.expense += r.amount;
+    }
+  });
+  const data = [byCat.income, Math.abs(byCat.expense)];
+  if(suppliesChart) suppliesChart.destroy();
+  suppliesChart = new Chart(ctx,{
+    type:'bar',
+    data:{ labels:['Ventas Insumos','Compras Insumos'], datasets:[{data, backgroundColor:['#ff7a00','#ff0000'], borderColor:['#ff7a00','#ff0000']}] },
+    options:{
+      plugins:{ legend:{display:false}},
+      scales:{
+        x:{ ticks:{color:getComputedStyle(document.body).getPropertyValue('--text')} },
+        y:{ ticks:{color:getComputedStyle(document.body).getPropertyValue('--text')} }
+      }
+    }
+  });
+}
+
+/* Overlay ingresos vs gastos (acumulado) */
+let overlayChart;
+function renderOverlay(){
+  const ctx = $('#overlayChart').getContext('2d');
+  const data = getAccounting().slice().sort((a,b)=>new Date(a.date)-new Date(b.date));
+  const labels=[]; const accIncome=[]; const accExpense=[];
+  let si=0,se=0;
+  data.forEach(r=>{
+    const d=r.date; if(labels[labels.length-1]!==d) labels.push(d);
+    if(r.type==='income') si+=r.amount; else se+=r.amount;
+    accIncome.push(si);
+    accExpense.push(-se);
+  });
+  if(overlayChart) overlayChart.destroy();
+  overlayChart = new Chart(ctx,{
+    type:'line',
+    data:{ labels, datasets:[
+      {label:'Ingresos (acum.)', data:accIncome, borderColor:'#ff7a00', backgroundColor:'rgba(255,122,0,.1)', tension:.25},
+      {label:'Gastos (acum.)',   data:accExpense, borderColor:'#ff0000', backgroundColor:'rgba(255,0,0,.1)', tension:.25}
+    ]},
+    options:{
+      plugins:{ legend:{labels:{color:getComputedStyle(document.body).getPropertyValue('--text')}}},
+      scales:{
+        x:{ ticks:{color:getComputedStyle(document.body).getPropertyValue('--text')} },
+        y:{ ticks:{color:getComputedStyle(document.body).getPropertyValue('--text')} }
+      }
+    }
+  });
+}
+
+/* Nuevos gráficos de porcentaje */
+let incomePieChart, expensePieChart;
+function renderPercentageCharts() {
+  const data = getAccounting();
+  const textColor = getComputedStyle(document.body).getPropertyValue('--text');
+  
+  // Procesar datos para ingresos por categoría
+  const incomeByCategory = {};
+  data.filter(item => item.type === 'income').forEach(item => {
+    if (!incomeByCategory[item.category]) incomeByCategory[item.category] = 0;
+    incomeByCategory[item.category] += item.amount;
+  });
+  
+  // Procesar datos para gastos por categoría
+  const expenseByCategory = {};
+  data.filter(item => item.type === 'expense').forEach(item => {
+    if (!expenseByCategory[item.category]) expenseByCategory[item.category] = 0;
+    expenseByCategory[item.category] += item.amount;
+  });
+  
+  // Preparar datos para gráficos
+  const incomeLabels = Object.keys(incomeByCategory);
+  const incomeData = Object.values(incomeByCategory);
+  const expenseLabels = Object.keys(expenseByCategory);
+  const expenseData = Object.values(expenseByCategory);
+  
+  // Colores para las categorías
+  const colorPalette = [
+    '#ff7a00', '#ffaa00', '#ffd700', '#ffff00', '#aaff00', '#00ff00', '#00ffaa',
+    '#00aaff', '#0077ff', '#0044ff', '#0000ff', '#4400ff', '#8800ff', '#cc00ff'
+  ];
+  
+  // Calcular totales
+  const totalIncome = incomeData.reduce((a, b) => a + b, 0);
+  const totalExpense = expenseData.reduce((a, b) => a + b, 0);
+  
+  // Actualizar valores totales
+  $('#incomeTotalValue').textContent = money(totalIncome);
+  $('#expenseTotalValue').textContent = money(totalExpense);
+  
+  // Renderizar gráfico de ingresos
+  const incomeCtx = document.getElementById('incomePieChart').getContext('2d');
+  if (incomePieChart) incomePieChart.destroy();
+  
+  if (incomeData.length > 0) {
+    incomePieChart = new Chart(incomeCtx, {
+      type: 'doughnut',
+      data: {
+        labels: incomeLabels.map(label => {
+          // Traducir categorías si es necesario
+          const categoryNames = {
+            'tattoo': 'Tatuajes',
+            'piercing': 'Piercings',
+            'product': 'Productos',
+            'supplies': 'Insumos',
+            'rent': 'Alquiler',
+            'salary': 'Nóminas',
+            'other': 'Otros'
+          };
+          return categoryNames[label] || label;
+        }),
+        datasets: [{
+          data: incomeData,
+          backgroundColor: colorPalette,
+          borderColor: getComputedStyle(document.body).getPropertyValue('--card'),
+          borderWidth: 1
+        }]
+      },
+      options: {
+        cutout: '70%',
+        plugins: {
+          legend: {
+            position: 'bottom',
+            labels: {
+              color: textColor,
+              font: {
+                size: 10
+              }
+            }
+          },
+          tooltip: {
+            callbacks: {
+              label: function(context) {
+                const value = context.raw;
+                const percentage = Math.round((value / totalIncome) * 100);
+                return `${context.label}: ${money(value)} (${percentage}%)`;
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  
+  // Renderizar gráfico de gastos
+  const expenseCtx = document.getElementById('expensePieChart').getContext('2d');
+  if (expensePieChart) expensePieChart.destroy();
+  
+  if (expenseData.length > 0) {
+    expensePieChart = new Chart(expenseCtx, {
+      type: 'doughnut',
+      data: {
+        labels: expenseLabels.map(label => {
+          // Traducir categorías si es necesario
+          const categoryNames = {
+            'tattoo': 'Tatuajes',
+            'piercing': 'Piercings',
+            'product': 'Productos',
+            'supplies': 'Insumos',
+            'rent': 'Alquiler',
+            'salary': 'Nóminas',
+            'other': 'Otros'
+          };
+          return categoryNames[label] || label;
+        }),
+        datasets: [{
+          data: expenseData,
+          backgroundColor: colorPalette,
+          borderColor: getComputedStyle(document.body).getPropertyValue('--card'),
+          borderWidth: 1
+        }]
+      },
+      options: {
+        cutout: '70%',
+        plugins: {
+          legend: {
+            position: 'bottom',
+            labels: {
+              color: textColor,
+              font: {
+                size: 10
+              }
+            }
+          },
+          tooltip: {
+            callbacks: {
+              label: function(context) {
+                const value = context.raw;
+                const percentage = Math.round((value / totalExpense) * 100);
+                return `${context.label}: ${money(value)} (${percentage}%)`;
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+}
+
+/* =========================
+   FUNCIÓN PARA CARGAR CATEGORÍAS
+   ========================= */
+function loadCategories() {
+  const data = getAccounting();
+  const categoryGrid = document.getElementById('categoryGrid');
+  categoryGrid.innerHTML = '';
+
+  // Agrupar por categoría y tipo
+  const categories = {};
+  data.forEach(item => {
+    if (!categories[item.category]) {
+      categories[item.category] = { income: 0, expense: 0 };
+    }
+    if (item.type === 'income') {
+      categories[item.category].income += item.amount;
+    } else {
+      categories[item.category].expense += item.amount;
+    }
+  });
+
+  // Calcular totales para porcentajes
+  const totalIncome = Object.values(categories).reduce((sum, cat) => sum + cat.income, 0);
+  const totalExpense = Object.values(categories).reduce((sum, cat) => sum + cat.expense, 0);
+
+  // Iconos para cada categoría
+  const icons = {
+    'tattoo': '⚡',
+    'piercing': '🔗',
+    'product': '🎁',
+    'supplies': '🖌️',
+    'rent': '🏢',
+    'salary': '👥',
+    'other': '🔶'
+  };
+
+  // Nombres de categorías
+  const categoryNames = {
+    'tattoo': 'Tatuajes',
+    'piercing': 'Piercings',
+    'product': 'Productos',
+    'supplies': 'Insumos',
+    'rent': 'Alquiler',
+    'salary': 'Nóminas',
+    'other': 'Otros'
+  };
+
+  // Crear tarjetas de categoría
+  for (const category in categories) {
+    const income = categories[category].income;
+    const expense = categories[category].expense;
+    const total = income - expense;
+    const isPositive = total >= 0;
+
+    // Calcular porcentajes
+    const incomePercentage = totalIncome > 0 ? Math.round((income / totalIncome) * 100) : 0;
+    const expensePercentage = totalExpense > 0 ? Math.round((expense / totalExpense) * 100) : 0;
+
+    const categoryItem = document.createElement('div');
+    categoryItem.className = 'category-item';
+    categoryItem.innerHTML = `
+      <div class="category-icon">${icons[category] || '🔶'}</div>
+      <div class="category-name">${categoryNames[category] || category}</div>
+      <div class="category-amount ${isPositive ? 'income' : 'expense'}">${money(total)}</div>
+      <div class="category-percentage">
+        ${income > 0 ? `<span class="percentage-positive">+${incomePercentage}%</span>` : ''}
+        ${expense > 0 ? `<span class="percentage-negative">-${expensePercentage}%</span>` : ''}
+      </div>
+    `;
+    categoryGrid.appendChild(categoryItem);
+  }
+
+  // Si no hay categorías, mostrar mensaje
+  if (Object.keys(categories).length === 0) {
+    categoryGrid.innerHTML = '<div class="amount neutral" style="text-align:center;padding:18px;grid-column:1/-1">No hay datos de categorías</div>';
+  }
+}
+
+// Inicializar gráficos
+renderFlow(); 
+renderSuppliesChart(); 
+renderOverlay(); 
+renderPercentageCharts();
+
+// Cargar categorías si la pestaña está activa
+if ($('#categories').classList.contains('active')) {
+  loadCategories();
+}
+
+/* =========================
+   EXPORTACIONES y UTILIDADES
+   ========================= */
+$('#exportExcel').addEventListener('click', ()=>{
+  if (!auth.hasPermission('export')) {
+    alert('No tienes permisos para exportar datos');
+    return;
+  }
+  const acc = getAccounting();
+  const wb = XLSX.utils.book_new();
+  const ws1 = XLSX.utils.json_to_sheet(acc);
+  XLSX.utils.book_append_sheet(wb, ws1, 'Contabilidad');
+
+  const inv = getInventory();
+  const list = Object.values(inv.items).map(i=>({Nombre:i.name, Stock:i.stock, Costo:i.cost, Precio:i.price}));
+  const ws2 = XLSX.utils.json_to_sheet(list);
+  XLSX.utils.book_append_sheet(wb, ws2, 'Inventario');
+
+  XLSX.writeFile(wb, 'andromeda_finanzas.xlsx');
+});
+
+$('#exportPdf').addEventListener('click', ()=>{
+  const visible = Object.values(sections).find(s=>s.classList.contains('active')) || sections.dashboard;
+  const bar = document.querySelector('.utility'); const prev = bar.style.display;
+  bar.style.display='none';
+  html2canvas(visible,{scale:2, useCORS:true, backgroundColor: getComputedStyle(document.body).getPropertyValue('--bg') })
+    .then(canvas=>{
+      bar.style.display=prev;
+      const { jsPDF } = window.jspdf; const pdf = new jsPDF('p','mm','a4');
+      const imgData = canvas.toDataURL('image/png');
+      const imgW = 210; const pageH=295; const imgH = canvas.height*imgW/canvas.width;
+      let heightLeft=imgH; let position=0;
+      pdf.addImage(imgData,'PNG',0,position,imgW,imgH);
+      heightLeft -= pageH;
+      while(heightLeft >= 0){
+        position = heightLeft - imgH;
+        pdf.addPage(); pdf.addImage(imgData,'PNG',0,position,imgW,imgH);
+        heightLeft -= pageH;
+      }
+      pdf.save('andromeda_finanzas.pdf');
+    })
+    .catch(err=>{ bar.style.display=prev; console.error(err); alert('Error al generar PDF'); });
+});
+
+/* Depurar */
+$('#clearData').addEventListener('click', ()=>{
+  if (!auth.hasPermission('delete')) {
+    alert('No tienes permisos para depurar datos');
+    return;
+  }
+  if(confirm('¿ESTÁS ABSOLUTAMENTE SEGURO? ESTO ELIMINARÁ TODOS LOS DATOS.')){
+    if(prompt('Escribe "ELIMINAR" para confirmar:')==='ELIMINAR'){
+      localStorage.removeItem(DB_KEY);
+      localStorage.removeItem(SUPPLIES_KEY);
+      localStorage.removeItem('lastSelectedDate');
+      location.reload();
+    }
+  }
+});
+
+/* Helpers */
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g, m=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
+</script>
+</body>
+</html>
